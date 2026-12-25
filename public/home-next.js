@@ -3,6 +3,8 @@ export function renderHomeNext({bots,getNotices,icon,link,sectionTitle,botCard,n
   const latest=getNotices().slice(0,3);
   const featured=bots.find(b=>b.slug==="savevid")||bots[0];
   const trusted=["Instagram","TikTok","YouTube e YouTube Music","Spotify","Pinterest"].filter(name=>featured?.platformDetails?.some(p=>p.name===name));
+  const projectCategories=[...new Set(bots.map(bot=>bot.category))].map(category=>({category,items:bots.filter(bot=>bot.category===category)}));
+  const categoryCard=(label,href,symbol,accent,count)=>`<a class="nx-category-card accent-${escapeHtml(accent)}" href="${escapeHtml(href)}" data-nav><span class="nx-category-icon">${icon(symbol,22)}</span><span class="nx-category-copy"><strong>${escapeHtml(label)}</strong><small>${count} ${count===1?"projeto":"projetos"}</small></span><span class="nx-category-arrow">${icon("arrow-up-right",17)}</span></a>`;
   return `<div class="nx-home">
   <section class="nx-hero" aria-labelledby="nx-hero-title">
     <div class="nx-hero-grid" aria-hidden="true"></div>
@@ -17,7 +19,7 @@ export function renderHomeNext({bots,getNotices,icon,link,sectionTitle,botCard,n
       <div class="nx-hero-product">
         <div class="nx-product-glow" aria-hidden="true"></div>
         <div class="nx-browser">
-          <div class="nx-browser-bar"><div class="nx-dots"><i></i><i></i><i></i></div><span>${icon("shield",13)} nexohub.dev / projetos</span><span class="nx-bar-symbol">✳</span></div>
+          <div class="nx-browser-bar"><div class="nx-dots" aria-hidden="true"><i></i><i></i><i></i></div><span>${icon("shield",13)} nexohub / projetos</span><span class="nx-bar-symbol" aria-hidden="true">✳</span></div>
           <div class="nx-browser-main">
             <div class="nx-browser-heading"><div><span class="nx-label">SEU ESPAÇO DIGITAL</span><strong>Explore o ecossistema</strong><small>Selecione um projeto para saber mais</small></div><span class="nx-browser-badge">NEXOHUB</span></div>
             <div class="nx-browser-items">${bots.slice(0,3).map((bot,i)=>`<a href="/bots/${encodeURIComponent(bot.slug)}" data-nav class="nx-browser-item nx-browser-item-${i}"><span class="nx-browser-icon nx-spot-${escapeHtml(bot.accent)}">${icon(bot.icon,21)}</span><span class="nx-browser-item-copy"><strong>${escapeHtml(bot.name)}</strong><small>${escapeHtml(bot.category)}</small></span>${icon("arrow-up-right",17)}</a>`).join("")}</div>
@@ -39,6 +41,7 @@ export function renderHomeNext({bots,getNotices,icon,link,sectionTitle,botCard,n
   </section>
   <section class="section nx-projects" id="nx-projetos"><div class="container">
     ${sectionTitle("02 / ECOSSISTEMA","Um projeto para cada necessidade.","Bots que ajudam com mídias, entretenimento e muito mais. Explore o que está disponível e saiba como utilizar cada serviço.","/bots","Explorar o catálogo")}
+    ${projectCategories.length ? `<nav class="nx-category-nav" aria-label="Explorar projetos por categoria">${categoryCard("Todos os projetos","/bots","layers","all",bots.length)}${projectCategories.map(({category,items})=>categoryCard(category,"/bots?categoria="+encodeURIComponent(category),items[0].icon,items[0].accent,items.length)).join("")}</nav>` : ""}
     <div class="bot-grid nx-bots">${bots.map(botCard).join("")}</div>
   </div></section>
   <section class="nx-feature"><div class="container nx-feature-grid">

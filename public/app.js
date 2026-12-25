@@ -6,9 +6,11 @@ import { renderSaveVidLanding } from "./savevid-landing.js";
 import {brandLogo} from "./brand-icons.js";
 
 const app = document.querySelector("#app");
-const categories = ["Todos", ...new Set(bots.map((bot) => bot.category))];
+const getCategories = () => ["Todos", ...new Set(bots.map((bot) => bot.category))];
 const state = { category: "Todos", search: "" };
+const mobileNavigation = window.matchMedia("(max-width: 810px)");
 const svgPaths = {
+  "home": '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2v-9Z"/>',
   "network": '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M10 6.5h4a4 4 0 0 1 4 4V14"/><path d="M6.5 10v4a4 4 0 0 0 4 4H14"/>',
   "arrow-right": '<path d="M5 12h14m-6-6 6 6-6 6"/>',
   "arrow-up-right": '<path d="M7 17 17 7M8 7h9v9"/>',
@@ -52,6 +54,13 @@ const dateLabel = (value) =>
   new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(value + "T12:00:00Z"));
 const getNotices = () => [...notices].sort((a, b) => b.date.localeCompare(a.date));
 const extras = createExtraPages({ icon, escapeHtml, link, dateLabel, encodeMailto });
+const navigationItems = [
+  ["/", "Início", "home"], ["/bots", "Nossos bots", "layers"], ["/avisos", "Avisos", "bell"],
+  ["/atualizacoes", "Atualizações", "sparkles"], ["/ajuda", "Ajuda", "info"],
+  ["/status", "Status", "shield"], ["/sobre", "Sobre", "users"],
+];
+const isCurrent = (href) => href === "/" ? location.pathname === "/" : location.pathname === href || location.pathname.startsWith(href + "/");
+const navigationLink = ([href, label, symbol]) => `<a data-nav href="${href}" class="${isCurrent(href) ? "current" : ""}"${isCurrent(href) ? ' aria-current="page"' : ""}><span class="nav-symbol">${icon(symbol, 19)}</span><span>${label}</span><span class="nav-arrow">${icon("chevron-right", 16)}</span></a>`;
 
 function header() {
   return `<header class="site-header">
@@ -60,13 +69,10 @@ function header() {
         <span class="brand-mark">N<span></span></span><span class="brand-word">Nexo<span>Hub</span></span>
       </a>
       <nav class="site-nav" id="site-nav" aria-label="Navegação principal">
-        <a data-nav href="/" class="${location.pathname === "/" ? "current" : ""}">Início</a>
-        <a data-nav href="/bots" class="${location.pathname.startsWith("/bots") ? "current" : ""}">Nossos bots</a>
-        <a data-nav href="/avisos" class="${location.pathname.startsWith("/avisos") ? "current" : ""}">Avisos</a>
-        <a data-nav href="/atualizacoes" class="${location.pathname === "/atualizacoes" ? "current" : ""}">Atualizações</a>
-        <a data-nav href="/ajuda" class="${location.pathname === "/ajuda" ? "current" : ""}">Ajuda</a>
-        <a data-nav href="/status" class="${location.pathname === "/status" ? "current" : ""}">Status</a>
-        <a data-nav href="/sobre" class="${location.pathname === "/sobre" ? "current" : ""}">Sobre</a>
+        <div class="nav-mobile-heading"><div><span class="nav-mobile-label">NAVEGAÇÃO</span><h2>Explore o Nexo<span>Hub.</span></h2></div><button type="button" class="nav-close" id="nav-close" aria-label="Fechar menu">${icon("close", 22)}</button></div>
+        <div class="nav-mobile-label nav-mobile-section">NO PORTAL</div>
+        ${navigationItems.map(navigationLink).join("")}
+        <div class="nav-mobile-footer"><span class="nav-mobile-label">PRECISA DE AJUDA?</span><a href="/contato" data-nav>${icon("mail", 19)}<span>Contato e sugestões</span>${icon("arrow-up-right", 17)}</a></div>
       </nav>
       <div class="header-actions">
         <div class="theme-control" id="theme-control">
@@ -84,7 +90,57 @@ function header() {
         <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="site-nav">${icon("menu", 23)}</button>
       </div>
     </div>
+    <button type="button" class="nav-backdrop" id="nav-backdrop" tabindex="-1" aria-label="Fechar menu" hidden></button>
   </header>`;
+}
+
+function setNavigation(open, restoreFocus = true) {
+  const nav = document.getElementById("site-nav");
+  const toggle = document.getElementById("menu-toggle");
+  const backdrop = document.getElementById("nav-backdrop");
+  if (!nav || !toggle || !backdrop) return;
+  const wasOpen = nav.classList.contains("open");
+  open = mobileNavigation.matches && open;
+  nav.classList.toggle("open", open);
+  nav.inert = mobileNavigation.matches && !open;
+  if (mobileNavigation.matches && !open) nav.setAttribute("aria-hidden", "true");
+  else nav.removeAttribute("aria-hidden");
+  if (open) {
+    nav.setAttribute("role", "dialog");
+    nav.setAttribute("aria-modal", "true");
+  } else {
+    nav.removeAttribute("role");
+    nav.removeAttribute("aria-modal");
+  }
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+  toggle.innerHTML = icon(open ? "close" : "menu", 23);
+  backdrop.hidden = !open;
+  document.body.classList.toggle("nx-menu-open", open);
+  document.querySelector(".site-header")?.classList.toggle("menu-is-open", open);
+  [document.querySelector("main"), document.querySelector(".footer"), document.querySelector(".header-inner > .brand"), document.querySelector(".header-actions")].forEach(element => {
+    if (element) element.inert = open;
+  });
+  if (open) {
+    const close = document.getElementById("nav-close");
+    nav.getBoundingClientRect();
+    close?.focus({preventScroll:true});
+    if (close && document.activeElement !== close) requestAnimationFrame(() => {
+      if (nav.classList.contains("open")) close.focus({preventScroll:true});
+    });
+  } else if (wasOpen && restoreFocus && mobileNavigation.matches) toggle.focus();
+}
+
+function getCatalogCategory() {
+  const requested = new URLSearchParams(location.search).get("categoria")?.trim().toLocaleLowerCase("pt-BR");
+  return getCategories().find(category => category.toLocaleLowerCase("pt-BR") === requested) || "Todos";
+}
+
+function syncCatalogUrl() {
+  const url = new URL(location.href);
+  if (state.category === "Todos") url.searchParams.delete("categoria");
+  else url.searchParams.set("categoria", state.category);
+  history.replaceState({}, "", url.pathname + url.search + url.hash);
 }
 
 function footer() {
@@ -139,9 +195,9 @@ function botList() {
   </section>
   <section class="container catalog-section"><div class="catalog-toolbar">
     <label class="search-box" for="bot-search">${icon("search", 20)}<input type="search" id="bot-search" autocomplete="off" value="${escapeHtml(state.search)}" placeholder="Pesquise por nome ou categoria..." aria-label="Pesquisar bots" /></label>
-    <div class="filter-list" aria-label="Filtrar bots">${categories.map((category) => `<button type="button" class="filter-chip ${state.category === category ? "active" : ""}" data-filter="${escapeHtml(category)}" aria-pressed="${state.category === category}">${escapeHtml(category)}</button>`).join("")}</div>
+    <div class="filter-list" role="group" aria-label="Filtrar bots">${getCategories().map((category) => `<button type="button" class="filter-chip ${state.category === category ? "active" : ""}" data-filter="${escapeHtml(category)}" aria-pressed="${state.category === category}">${escapeHtml(category)}</button>`).join("")}</div>
   </div>
-  <div class="catalog-meta"><span data-count></span><span>Conheça cada projeto</span></div><div class="bot-grid" id="catalog-results"></div>
+  <div class="catalog-meta"><span data-count aria-live="polite" aria-atomic="true"></span><span>Conheça cada projeto</span></div><div class="bot-grid" id="catalog-results"></div>
   </section>`;
 }
 
@@ -236,6 +292,7 @@ function render() {
   const path = decodeURI(window.location.pathname).replace(/\/+$/, "") || "/";
   let html = "";
   let title = "NexoHub — Central de bots e novidades";
+  if (path === "/bots") state.category = getCatalogCategory();
   if (path === "/") html = home();
   else if (path === "/bots") { html = botList(); title = "Nossos bots | NexoHub"; }
   else if (path.startsWith("/bots/")) {
@@ -258,9 +315,11 @@ function render() {
   else if (path === "/termos") { html = extras.policy("termos"); title = "Termos de uso | NexoHub"; }
   else { html = notFound(); title = "Página não encontrada | NexoHub"; }
   document.title = title;
-  app.innerHTML = header() + '<main id="main">' + html + '</main>' + footer();
+  document.body.classList.remove("nx-menu-open");
+  app.innerHTML = header() + '<main id="main" tabindex="-1">' + html + '</main>' + footer();
   if (path === "/bots") updateCatalog();
   if (path === "/pesquisar") extras.updateSearch();
+  setNavigation(false, false);
   window.NexoTheme?.refreshControls?.();
 }
 function navigate(href) {
@@ -272,15 +331,15 @@ function navigate(href) {
   render();
   window.scrollTo({ top: 0, behavior: "instant" });
 }
+mobileNavigation.addEventListener("change", () => setNavigation(false, false));
 document.addEventListener("click", (event) => {
   const menu = event.target.closest("#menu-toggle");
   if (menu) {
-    const nav = document.querySelector("#site-nav");
-    const expanded = menu.getAttribute("aria-expanded") === "true";
-    menu.setAttribute("aria-expanded", String(!expanded));
-    menu.setAttribute("aria-label", expanded ? "Abrir menu" : "Fechar menu");
-    menu.innerHTML = icon(expanded ? "menu" : "close", 23);
-    nav.classList.toggle("open", !expanded);
+    setNavigation(menu.getAttribute("aria-expanded") !== "true");
+    return;
+  }
+  if (event.target.closest("#nav-close, #nav-backdrop")) {
+    setNavigation(false);
     return;
   }
   const slide = event.target.closest("[data-sv-slide]");
@@ -336,20 +395,24 @@ document.addEventListener("click", (event) => {
     updateSaveVidPlatformFilters();
     return;
   }
-    const filter = event.target.closest("[data-filter]");
+  const filter = event.target.closest("[data-filter]");
   if (filter) {
     state.category = filter.getAttribute("data-filter");
     document.querySelectorAll("[data-filter]").forEach((button) => {
       button.classList.toggle("active", button.getAttribute("data-filter") === state.category);
       button.setAttribute("aria-pressed", String(button.getAttribute("data-filter") === state.category));
     });
+    syncCatalogUrl();
     updateCatalog();
     return;
   }
   const anchor = event.target.closest("a[data-nav]");
   if (anchor && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
     event.preventDefault();
+    const fromMenu = anchor.closest("#site-nav") && document.body.classList.contains("nx-menu-open");
+    if (fromMenu) setNavigation(false, false);
     navigate(anchor.getAttribute("href"));
+    if (fromMenu) document.getElementById("main")?.focus({preventScroll:true});
   }
 });
 document.addEventListener("input", (event) => {
@@ -370,8 +433,26 @@ window.addEventListener("popstate", () => {
   render();
 });
 document.addEventListener("keydown", (event) => {
+  const nav = document.getElementById("site-nav");
+  if (nav?.classList.contains("open")) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setNavigation(false);
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusable = [...nav.querySelectorAll('a[href],button:not([disabled])')].filter(element => element.getClientRects().length);
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (first && (event.shiftKey && (document.activeElement === first || !nav.contains(document.activeElement)))) {
+        event.preventDefault(); last.focus();
+      } else if (last && (!event.shiftKey && (document.activeElement === last || !nav.contains(document.activeElement)))) {
+        event.preventDefault(); first.focus();
+      }
+    }
+  }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
+    if (nav?.classList.contains("open")) setNavigation(false, false);
     if (location.pathname !== "/pesquisar") navigate("/pesquisar");
     document.getElementById("global-search")?.focus();
   }
@@ -386,18 +467,54 @@ async function loadManagedContent() {
   const timer = setTimeout(() => controller.abort(), 3500);
   try {
     const response = await fetch("/api/content", { cache: "no-store", signal: controller.signal });
-    if (!response.ok) return;
+    if (!response.ok) return false;
     const content = await response.json();
-    if (!content.active) return;
+    if (!content.active) return false;
     for (const [target, key] of [
       [bots, "bots"], [notices, "notices"], [faqs, "faqs"], [releases, "releases"], [roadmap, "roadmap"]
     ]) {
       if (Array.isArray(content[key])) target.splice(0, target.length, ...content[key]);
     }
+    return true;
   } catch {
     // Cloudflare ou rede indisponível: a versão estática continua acessível.
+    return false;
   } finally {
     clearTimeout(timer);
   }
 }
-loadManagedContent().finally(render);
+
+function refreshManagedContent() {
+  const focused = document.activeElement;
+  const focus = focused ? { id: focused.id, href: focused.getAttribute("href"), inNav: Boolean(focused.closest("#site-nav")), filter: focused.getAttribute("data-filter"), theme: focused.getAttribute("data-theme-choice") } : {};
+  const menuOpen = document.body.classList.contains("nx-menu-open");
+  const themeOpen = document.getElementById("theme-menu")?.classList.contains("open");
+  const saveSearch = document.getElementById("sv-search-input")?.value;
+  const saveFilter = document.querySelector("[data-sv-filter].selected")?.getAttribute("data-sv-filter");
+  const scroll = window.scrollY;
+  render();
+  const saveInput = document.getElementById("sv-search-input");
+  if (saveInput && saveSearch !== undefined) {
+    saveInput.value = saveSearch;
+    if (saveFilter) document.querySelectorAll("[data-sv-filter]").forEach(button => {
+      const selected = button.getAttribute("data-sv-filter") === saveFilter;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    updateSaveVidPlatformFilters();
+  }
+  if (menuOpen) setNavigation(true);
+  if (themeOpen) {
+    document.getElementById("theme-menu")?.classList.add("open");
+    document.getElementById("theme-trigger")?.setAttribute("aria-expanded", "true");
+  }
+  let target = focus.id ? document.getElementById(focus.id) : null;
+  if (!target && focus.href) target = [...(focus.inNav ? document.querySelectorAll("#site-nav a[href]") : document.querySelectorAll("a[data-nav]"))].find(anchor => anchor.getAttribute("href") === focus.href);
+  if (!target && focus.filter) target = [...document.querySelectorAll("[data-filter]")].find(button => button.getAttribute("data-filter") === focus.filter);
+  if (!target && focus.theme) target = [...document.querySelectorAll("[data-theme-choice]")].find(button => button.getAttribute("data-theme-choice") === focus.theme);
+  target?.focus({preventScroll:true});
+  if (window.scrollY !== scroll) window.scrollTo({top:scroll,behavior:"instant"});
+}
+
+render();
+loadManagedContent().then(active => { if (active) refreshManagedContent(); });

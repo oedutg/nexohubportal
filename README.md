@@ -68,3 +68,10 @@ O painel não usa Cloudflare Access neste momento: o acesso é protegido pelo pr
 - O serviço de sugestões continua funcionando por e-mail, sem formulário que armazene mensagens.
 - Em futuras alterações de schema, fazer backup do D1 antes de aplicar migrações.
 - Hero mobile recebeu layouts mais compactos, sem as etiquetas flutuantes que se sobrepunham ao cartão.
+
+## Referências de interface
+
+- [CamisaLab](https://github.com/oedutg/CamisaLab): navegação móvel com painel lateral, fechamento por teclado e gerenciamento de foco.
+- [Arquivos Dimas](https://github.com/oedutg/ArquivosDimas): atalhos por categoria e organização visual dos conteúdos.
+
+Os padrões foram adaptados à identidade do NexoHub e não exigem dependências externas em tempo de execução. Os ajustes de interface ficam em `public/interface.css`.
